@@ -31,11 +31,13 @@ final readonly class ConsentSelection
             $decision = $current ? $snapshot->decision($id) : null;
             $known = $decision !== null && $decision->revision === $purpose->revision;
             $complete = $complete && $known;
+            $granted = $this->policy->permits(true, $scope, $id, $purpose->revision, $now, $decision);
             $entries[] = [
                 'subject' => $id, 'revision' => $purpose->revision, 'name' => $purpose->name,
                 'purpose' => $purpose->purpose, 'description' => $purpose->description,
                 'privacy_url' => $purpose->privacyUrl, 'decided' => $known,
-                'granted' => $this->policy->permits(true, $scope, $id, $purpose->revision, $now, $decision),
+                'granted' => $granted,
+                'accepted_at' => $granted ? $snapshot->acceptedAt($id)?->format(DATE_ATOM) : null,
             ];
         }
 
@@ -69,6 +71,21 @@ final readonly class ConsentSelection
                 || !is_bool($choice['granted'] ?? null)) {
                 throw new \DomainException('Consent selection does not match the current catalogue.');
             }
+        }
+        // Keep the date of an uninterrupted grant for the same revision.
+        // The optimistic version check in replace still fences concurrent writes.
+        $previous = $expectedVersion === null ? null : $this->repository->find($visitorToken, $scope);
+        $previousCurrent = $previous !== null && $previous->version === $expectedVersion
+            && $previous->decidedAt <= $now && $previous->expiresAt > $now;
+        $acceptedNow = $now->setTimezone(new \DateTimeZone('UTC'))->format(DATE_ATOM);
+        foreach ($choices as $id => $choice) {
+            if (!$choice['granted']) {
+                continue;
+            }
+            $decision = $previousCurrent ? $previous->decision($id) : null;
+            $choices[$id]['accepted_at'] = $decision !== null && $decision->granted
+                && $decision->revision === $choice['revision']
+                ? $previous->acceptedAt($id)->format(DATE_ATOM) : $acceptedNow;
         }
         $snapshot = new ConsentSnapshot($scope, bin2hex(random_bytes(16)), $choices, $now,
             $this->policy->expiry($now, $validityMonths));
