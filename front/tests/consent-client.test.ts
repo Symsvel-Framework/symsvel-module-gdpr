@@ -7,6 +7,13 @@ const current: ConsentState = {
     description: 'Description', privacy_url: 'https://example.invalid/privacy', decided: true, granted: true }]
 };
 describe('consent client', () => {
+  it('invokes native-compatible fetch without a foreign receiver', async () => {
+    const fetcher: typeof fetch = async function (this: unknown) {
+      expect(this).toBeUndefined();
+      return new Response(JSON.stringify({ data: current }));
+    };
+    await expect(new ConsentApi('front', 'https://api.example.test', fetcher).state(null)).resolves.toEqual(current);
+  });
   it('keeps the initial read anonymous and never sends cookies', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ data: current })));
     const api = new ConsentApi('front', 'https://api.example.test', fetcher);

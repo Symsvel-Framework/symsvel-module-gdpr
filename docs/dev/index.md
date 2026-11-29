@@ -147,3 +147,7 @@ L'état API expose accepted_at par finalité accordée valide (sinon null), stoc
 ## English interface fallback (2026-11-29)
 
 The App and Front consent panel, outlet, runtime and privacy page use the requested normalized language and default to English. Existing module dictionaries and generated overrides remain authoritative. Consent revisions, choice dates, scope isolation, privacy policy storage and authorization do not change. Existing explicitly French browser fixtures continue to exercise French; local CT is required.
+
+### Browser fetch compatibility
+
+The consent client calls the injected fetch function without a foreign receiver. This avoids illegal invocation of native browser fetch while preserving injected test clients, request options and fail-closed consent validation. Unit tests check receiver semantics; browser integration tests verify the complete consent flow.

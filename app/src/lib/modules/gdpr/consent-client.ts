@@ -77,7 +77,9 @@ export class ConsentApi {
     if (credential !== null && !isCredential(credential)) throw new Error('Invalid consent credential.');
     const headers = new Headers({ Accept: 'application/json', 'Content-Type': 'application/json' });
     if (credential) headers.set('Authorization', 'Bearer ' + credential);
-    const response = await this.fetcher(this.base + '/apiopen/gdpr/' + this.scope + '/consent' + suffix, {
+    // Native browser fetch must not receive this ConsentApi as its receiver.
+    const fetcher = this.fetcher;
+    const response = await fetcher(this.base + '/apiopen/gdpr/' + this.scope + '/consent' + suffix, {
       method, headers, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store',
       redirect: 'error', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000)
     });
