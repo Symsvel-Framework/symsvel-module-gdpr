@@ -1,7 +1,7 @@
 export type Scope = 'app' | 'front';
 export type Choice = { revision: number; granted: boolean };
 export type Purpose = Choice & {
-  subject: string; name: string; purpose: string; description: string; privacy_url: string; decided: boolean;
+  subject: string; name: string; purpose: string; description: string; privacy_url: string; decided: boolean; accepted_at?: string | null;
 };
 export type ConsentState = {
   enabled: boolean; complete: boolean; version: string | null; expires_at: string | null;
@@ -31,6 +31,7 @@ function purpose(value: unknown): value is Purpose {
     && value.revision > 0 && value.revision <= 2147483647
     && typeof value.granted === 'boolean' && typeof value.decided === 'boolean'
     && (!value.granted || value.decided)
+    && (value.accepted_at === undefined || value.accepted_at === null || (value.granted === true && typeof value.accepted_at === 'string' && Number.isFinite(Date.parse(value.accepted_at))))
     && typeof value.name === 'string' && typeof value.purpose === 'string'
     && typeof value.description === 'string' && privacyUrl(value.privacy_url);
 }

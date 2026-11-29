@@ -26,7 +26,7 @@
   <section>
     <h2>{label('cookiesHeading')}</h2>
     <p>{label('cookiesText')}</p>
-    <ConsentOutlet />
+    <ConsentOutlet {scope} {language} />
   </section>
   <section>
     <h2>{label('rightsHeading')}</h2>

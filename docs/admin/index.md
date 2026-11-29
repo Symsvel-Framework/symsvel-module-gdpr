@@ -27,3 +27,7 @@ En local, le Runtime résout l'origine API via le helper de l'interface, comme l
 ## Préférences intégrées (28/11/2026)
 
 Le layout hôte découvre `LayoutRuntime.svelte` et lui transmet son contenu ; le runtime GDPR reste unique et fournit le rendu des préférences via contexte Svelte et `ConsentOutlet.svelte`. L’App présente les choix dans Profil > Consentements (`?tab=consents`), la page publique `/privacy` offre le même formulaire ; le Front et les pages publiques App affichent les liens et préférences en pied de page, non fixes. Le bandeau de premier choix reste visible hors des écrans dédiés. Aucune double instance, aucun changement du stockage navigateur/scope, du retrait ou des contrôles Tracking. Ancien layout : point d’entrée Runtime conservé pour compatibilité ; mettre à jour les hôtes avant GDPR. Les utilisateurs existants conservent leurs choix.
+
+## Consentements du profil App
+
+Le profil liste les finalités accordées avec leur date enregistrée et les finalités non accordées séparément. Retirer un consentement le désactive sans supprimer arbitrairement la preuve du choix ; une nouvelle acceptation enregistre une nouvelle date. Les autres consentements valides gardent leur date. Le choix reste propre au navigateur et à l'interface, pas au compte. Pour les anciens enregistrements, la date disponible est celle de la dernière confirmation globale. La durée de validité globale reste celle de GDPR. Le lien d'information légale reste accessible indépendamment des choix.

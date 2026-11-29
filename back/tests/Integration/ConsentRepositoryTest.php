@@ -136,6 +136,42 @@ final class ConsentRepositoryTest extends TestCase
             ['tracker-example' => ['revision' => 3, 'granted' => true]], true, 6, $now);
     }
 
+    public function testAcceptanceDatesSurviveUnrelatedChangesAndResetOnNewGrant(): void
+    {
+        $provider = new class implements ConsentPurposeProvider {
+            public function purposes(string $scope): iterable
+            {
+                foreach (['tracker-a', 'tracker-b'] as $id) {
+                    yield new ConsentPurpose($id, 1, $id, 'Audience', 'Description', 'https://example.invalid/privacy');
+                }
+            }
+        };
+        $selection = new ConsentSelection(new ConsentCatalogue([$provider]), $this->repository, new ConsentPolicy());
+        $token = str_repeat('a', 64);
+        $now = new \DateTimeImmutable('2026-11-27T14:00:00Z');
+        $choices = ['tracker-a' => ['revision' => 1, 'granted' => true], 'tracker-b' => ['revision' => 1, 'granted' => false]];
+        self::assertNull($selection->state('app', null, true, $now)['purposes'][0]['accepted_at']);
+        $first = $selection->save('app', $token, null, $choices, true, 6, $now);
+        $later = $now->modify('+1 day');
+        $choices['tracker-b']['granted'] = true;
+        $second = $selection->save('app', $token, $first->version, $choices, true, 6, $later);
+        $entries = array_column($selection->state('app', $token, true, $later)['purposes'], null, 'subject');
+        self::assertSame($now->format(DATE_ATOM), $entries['tracker-a']['accepted_at']);
+        self::assertSame($later->format(DATE_ATOM), $entries['tracker-b']['accepted_at']);
+        $choices['tracker-a']['granted'] = false;
+        $third = $selection->save('app', $token, $second->version, $choices, true, 6, $later);
+        $entries = array_column($selection->state('app', $token, true, $later)['purposes'], null, 'subject');
+        self::assertNull($entries['tracker-a']['accepted_at']);
+        $choices['tracker-a']['granted'] = true;
+        $again = $later->modify('+1 day');
+        $selection->save('app', $token, $third->version, $choices, true, 6, $again);
+        $entries = array_column($selection->state('app', $token, true, $again)['purposes'], null, 'subject');
+        self::assertSame($again->format(DATE_ATOM), $entries['tracker-a']['accepted_at']);
+        self::assertSame($later->format(DATE_ATOM), $entries['tracker-b']['accepted_at']);
+        // Legacy JSON is still accepted and uses the recorded whole-selection date.
+        self::assertSame($now->format(DATE_ATOM), $this->snapshot('app', true, '1')->acceptedAt('tracker-example')->format(DATE_ATOM));
+    }
+
     public function testRejectsBoScope(): void
     {
         $this->expectException(\InvalidArgumentException::class);

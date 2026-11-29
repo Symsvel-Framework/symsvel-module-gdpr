@@ -25,6 +25,15 @@ describe('consent client', () => {
     await api.save(null, null, selection(current, () => false));
     expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ version: null, choices: { 'tracker-example': { revision: 2, granted: false } } });
   });
+  it('reads server acceptance dates without ever sending them in a selection', () => {
+    const accepted_at = '2026-11-27T14:00:00+00:00';
+    const dated = { ...current, purposes: [{ ...current.purposes[0], accepted_at }] };
+    expect(parseState(dated).purposes[0].accepted_at).toBe(accepted_at);
+    expect(parseState(current).purposes[0].accepted_at).toBeUndefined();
+    expect(selection(dated, () => true)).toEqual({ 'tracker-example': { revision: 2, granted: true } });
+    expect(() => parseState({ ...dated, purposes: [{ ...dated.purposes[0], granted: false }] })).toThrow();
+    expect(() => parseState({ ...dated, purposes: [{ ...dated.purposes[0], accepted_at: 'invalid' }] })).toThrow();
+  });
   it('rejects malformed responses and refuses expired, incomplete or locally blocked grants', () => {
     expect(() => parseState({ ...current, purposes: [...current.purposes, ...current.purposes] })).toThrow();
     expect(() => parseState({ ...current, purposes: [{ ...current.purposes[0], privacy_url: 'javascript:alert(1)' }] })).toThrow();
