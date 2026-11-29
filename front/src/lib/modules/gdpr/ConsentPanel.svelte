@@ -3,7 +3,7 @@
   import { generatedTranslation } from '../../i18n/generated-translations';
   import fr from '../../translations/gdpr/fr';
   import en from '../../translations/gdpr/en';
-  import { ConsentApi, ConsentHttpError, ConsentStorage, selection, permit, type Scope, type ConsentState, type ConsentPermit, type ConsentWrite } from './consent-client';
+  import { ConsentApi, ConsentHttpError, ConsentStorage, selection, permit, type Scope, type ConsentState, type Purpose, type ConsentPermit, type ConsentWrite } from './consent-client';
 
   let { scope, apiOrigin = import.meta.env.PUBLIC_API_URL ?? '', language = 'fr', fetcher = fetch, onPermitChange, onSelectionCommitted, children, inline = false, showFooter = true }: {
     scope: Scope; apiOrigin?: string; language?: string; fetcher?: typeof fetch; onPermitChange?: (value: ConsentPermit | null) => void; onSelectionCommitted?: () => void;
@@ -35,7 +35,7 @@
   const offered = $derived(consent?.enabled === true && consent.purposes.length > 0);
   const required = $derived(offered && (!consent?.complete || blocked || expired));
   const show = $derived(offered && (required || expanded));
-  setContext<Snippet>('symsvel.gdpr.preferences', inlineContent);
+  setContext<Snippet<[boolean]>>('symsvel.gdpr.preferences', inlineContent);
   $effect(() => { if (inline || !showFooter) expanded = false; });
 
   function publish(value: ConsentPermit | null): void {
@@ -232,6 +232,21 @@
     }
   }
 
+  function isGranted(purpose: Purpose): boolean {
+    return !blocked && !expired && purpose.decided && purpose.granted;
+  }
+
+  function changePurpose(subject: string, granted: boolean): void {
+    if (!consent || busy || !consent.purposes.some(p => p.subject === subject)) return;
+    // Preserve confirmed choices; missing, expired or blocked grants remain denied.
+    draft = Object.fromEntries(consent.purposes.map(p => [p.subject, p.subject === subject ? granted : isGranted(p)]));
+    void save('custom');
+  }
+
+  function acceptanceDate(value: string): string {
+    return new Date(value).toLocaleDateString(language, { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
   function customize(): void {
     expanded = true;
   }
@@ -267,11 +282,54 @@
   {#if busy}<p role="status">{label('saving')}</p>{/if}
 {/snippet}
 
-{#snippet inlineContent()}
-  {#if inline}
-    <section class="consent-panel" aria-label={label('title')}>
+{#snippet purposeRow(purpose: Purpose, granted: boolean)}
+  <li class="profile-purpose" data-consent-subject={purpose.subject}>
+    <div>
+      <h4>{purpose.name}</h4>
+      <p>{purpose.purpose} : {purpose.description}</p>
+      {#if granted}
+        <p class="acceptance-date">{label('acceptedOn')} {#if purpose.accepted_at}<time datetime={purpose.accepted_at}>{acceptanceDate(purpose.accepted_at)}</time>{:else}{label('dateUnavailable')}{/if}</p>
+      {:else}
+        <p class="not-granted">{label('notGranted')}</p>
+      {/if}
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+      <a href={purpose.privacy_url} target="_blank" rel="noopener noreferrer">{label('privacy')}</a>
+    </div>
+    <button type="button" class="choice-action" disabled={busy} aria-label={label(granted ? 'withdrawOne' : 'grantOne') + ' : ' + purpose.name} onclick={() => changePurpose(purpose.subject, !granted)}>{label(granted ? 'withdrawOne' : 'grantOne')}</button>
+  </li>
+{/snippet}
+
+{#snippet profileControls()}
+  <h2>{label('title')}</h2>
+  <p>{label('profileIntro')}</p>
+  {#if failure}<p class="feedback" role="alert">{label(failure)}</p>{/if}
+  {#if consent}
+    {@const grants = consent.purposes.filter(isGranted)}
+    {@const other = consent.purposes.filter(p => !isGranted(p))}
+    <section class="profile-consent-group" data-consents-granted>
+      <h3>{label('grantedHeading')}</h3>
+      {#if grants.length}
+        <ul>{#each grants as purpose (purpose.subject)}{@render purposeRow(purpose, true)}{/each}</ul>
+      {:else}<p>{label('noGrants')}</p>{/if}
+    </section>
+    <section class="profile-consent-group" data-consents-not-granted>
+      <h3>{label('notGrantedHeading')}</h3>
+      {#if other.length}
+        <ul>{#each other as purpose (purpose.subject)}{@render purposeRow(purpose, false)}{/each}</ul>
+      {:else}<p>{label('noOther')}</p>{/if}
+    </section>
+    <div class="actions">
+      <button type="button" disabled={busy} onclick={() => void save('accept')}>{label('accept')}</button>
+      <button type="button" disabled={busy} onclick={() => void save('refuse')}>{label('refuse')}</button>
+    </div>
+    {#if busy}<p role="status">{label('saving')}</p>{/if}
+  {/if}
+{/snippet}
+
+{#snippet inlineContent(profile: boolean)}
+    <section class="consent-panel" class:profile-inline={profile} aria-label={label('title')}>
       {#if offered}
-        {@render controls(true, false)}
+        {#if profile}{@render profileControls()}{:else}{@render controls(true, false)}{/if}
         {#if consent?.complete && !blocked && !expired && consent.expires_at}
           <p>{label('validUntil')} {new Date(consent.expires_at).toLocaleDateString(language)}</p>
         {/if}
@@ -285,7 +343,6 @@
       {/if}
       <p>{label('browserOnly')}</p>
     </section>
-  {/if}
 {/snippet}
 
 {@render children?.()}
@@ -316,6 +373,17 @@
 
 <style>
   .consent-panel { max-width: 48rem; margin: 1rem auto; padding: 1.25rem; border-radius: .75rem; border: 1px solid #6b7280; background: Canvas; color: CanvasText; box-shadow: 0 .25rem 1.5rem #0003; text-align: start; }
+  .profile-inline { max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; color: inherit; }
+  .profile-consent-group { margin-top: 1.5rem; }
+  .profile-consent-group h3 { margin: 0 0 .65rem; font-size: 1rem; }
+  .profile-consent-group ul { list-style: none; margin: 0; padding: 0; }
+  .profile-purpose { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem 1.25rem; padding: 1rem; border: 1px solid #ccd4df; border-radius: .6rem; margin-bottom: .65rem; overflow-wrap: anywhere; }
+  .profile-purpose > div { flex: 1 1 16rem; min-width: 0; }
+  .profile-purpose h4 { margin: 0; font-size: 1rem; }
+  .profile-purpose p { font-size: .9rem; }
+  .acceptance-date, .not-granted { font-weight: 600; }
+  .profile-purpose a { font-size: .85rem; color: LinkText; }
+  .choice-action { min-width: 8rem; }
   .floating { position: fixed; inset-inline: max(1rem, calc((100vw - 48rem) / 2)); bottom: 1rem; z-index: 1000; max-height: calc(100dvh - 2rem); overflow: auto; margin: 0; }
   .privacy-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem 1.25rem; padding: 1rem; font-size: .85rem; }
   .privacy-footer a, .footer-preferences { color: LinkText; text-decoration: underline; }
