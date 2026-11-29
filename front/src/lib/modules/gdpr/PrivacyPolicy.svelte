@@ -5,10 +5,10 @@
   import type { Scope } from './consent-client';
   import ConsentOutlet from './ConsentOutlet.svelte';
 
-  let { scope, language = 'fr' }: { scope: Scope; language?: string } = $props();
+  let { scope, language = 'en' }: { scope: Scope; language?: string } = $props();
   function label(key: keyof typeof fr): string {
     return generatedTranslation(language, scope + '.gdpr.' + key)
-      ?? (language.toLowerCase().startsWith('en') ? en[key] : fr[key]);
+      ?? (language.trim().toLowerCase().replace(/_/g, '-').split('-')[0] === 'fr' ? fr[key] : en[key]);
   }
   const address = $derived(label('rightsEmail').trim());
   // A configured single public mailbox, never an arbitrary URI or extra headers.

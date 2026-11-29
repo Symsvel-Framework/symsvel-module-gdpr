@@ -1,5 +1,5 @@
 <script lang="ts">
   import PrivacyPolicy from '../../PrivacyPolicy.svelte';
-  const language = typeof navigator === 'undefined' ? 'fr' : navigator.language;
+  const language = typeof navigator === 'undefined' ? 'en' : navigator.language;
 </script>
 <PrivacyPolicy scope="front" {language} />

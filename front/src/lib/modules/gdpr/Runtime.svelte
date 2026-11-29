@@ -10,11 +10,11 @@
   import type { Scope } from './consent-client';
   import { ConsentConsumerBridge, type ConsentConsumerFactory } from './consent-consumer';
 
-  let { scope, language = 'fr', children, showFooter = true }: { scope: Scope; language?: string; children?: Snippet; showFooter?: boolean } = $props();
+  let { scope, language = 'en', children, showFooter = true }: { scope: Scope; language?: string; children?: Snippet; showFooter?: boolean } = $props();
   const route = $derived((page.route.id ?? page.url.pathname).replace(/\/$/, ''));
   const inline = $derived(!!children && (route === '/privacy' || (scope === 'app' && route === '/profile' && page.url.searchParams.get('tab') === 'consents')));
   const policyLabel = $derived(generatedTranslation(language, scope + '.gdpr.policyLink')
-    ?? (language.toLowerCase().startsWith('en') ? en.policyLink : fr.policyLink));
+    ?? (language.trim().toLowerCase().replace(/_/g, '-').split('-')[0] === 'fr' ? fr.policyLink : en.policyLink));
   const bridge = new ConsentConsumerBridge();
   // Share the host's API resolution; no browser location during static prerender.
   const apiOrigin = typeof window === 'undefined' ? '' : apiBaseUrl();

@@ -5,7 +5,7 @@
   import en from '../../translations/gdpr/en';
   import { ConsentApi, ConsentHttpError, ConsentStorage, selection, permit, type Scope, type ConsentState, type Purpose, type ConsentPermit, type ConsentWrite } from './consent-client';
 
-  let { scope, apiOrigin = import.meta.env.PUBLIC_API_URL ?? '', language = 'fr', fetcher = fetch, onPermitChange, onSelectionCommitted, children, inline = false, showFooter = true }: {
+  let { scope, apiOrigin = import.meta.env.PUBLIC_API_URL ?? '', language = 'en', fetcher = fetch, onPermitChange, onSelectionCommitted, children, inline = false, showFooter = true }: {
     scope: Scope; apiOrigin?: string; language?: string; fetcher?: typeof fetch; onPermitChange?: (value: ConsentPermit | null) => void; onSelectionCommitted?: () => void;
     children?: Snippet; inline?: boolean; showFooter?: boolean;
   } = $props();
@@ -29,7 +29,7 @@
 
   function label(key: keyof typeof fr): string {
     return generatedTranslation(language, scope + '.gdpr.' + key)
-      ?? (language.toLowerCase().startsWith('en') ? en[key] : fr[key]);
+      ?? (language.trim().toLowerCase().replace(/_/g, '-').split('-')[0] === 'fr' ? fr[key] : en[key]);
   }
 
   const offered = $derived(consent?.enabled === true && consent.purposes.length > 0);
