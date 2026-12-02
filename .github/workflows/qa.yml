@@ -34,7 +34,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Symsvel-Framework/symsvel-${{ matrix.scope }}
-          ref: dev
+          # Exact host revisions until the coordinated maintenance branches reach dev.
+          ref: ${{ matrix.scope == 'front' && 'e9c2bb3d0a5843f26ca320ae667b46e983a1d297' || '5a17e95a9330e05895391fab533090c080fdd8b6' }}
           path: assembled
       - uses: actions/setup-node@v4
         with:
