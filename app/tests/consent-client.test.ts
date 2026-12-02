@@ -1,3 +1,5 @@
+import { get } from 'svelte/store';
+import { maintenanceState } from '../../api/maintenance';
 import { describe, expect, it, vi } from 'vitest';
 import { ConsentApi, ConsentStorage, parseState, permit, selection, type ConsentState } from './consent-client';
 const credential = 'a'.repeat(64) + '.' + 'b'.repeat(64);
@@ -7,6 +9,25 @@ const current: ConsentState = {
     description: 'Description', privacy_url: 'https://example.invalid/privacy', decided: true, granted: true }]
 };
 describe('consent client', () => {
+  it('reports maintenance to the native host before rejecting the HTTP request', async () => {
+    try {
+      maintenanceState.set('unknown');
+      const api = new ConsentApi('front', 'https://api.example.test', async () =>
+        new Response(JSON.stringify({ maintenance: true }), { status: 503 }));
+      await expect(api.state(null)).rejects.toMatchObject({ status: 503 });
+      expect(get(maintenanceState)).toBe('active');
+      const headerOnly = new ConsentApi('front', 'https://api.example.test', async () =>
+        new Response(null, { status: 503, headers: {
+          'X-SymSvel-Maintenance': 'true', 'X-SymSvel-Maintenance-Mode': 'technical'
+        } }));
+      await expect(headerOnly.state(null)).rejects.toMatchObject({ status: 503 });
+      expect(get(maintenanceState)).toBe('technical');
+      const unrelated = new ConsentApi('front', 'https://api.example.test', async () =>
+        new Response('{}', { status: 503 }));
+      await expect(unrelated.state(null)).rejects.toMatchObject({ status: 503 });
+      expect(get(maintenanceState)).toBe('technical');
+    } finally { maintenanceState.set('unknown'); }
+  });
   it('invokes native-compatible fetch without a foreign receiver', async () => {
     const fetcher: typeof fetch = async function (this: unknown) {
       expect(this).toBeUndefined();

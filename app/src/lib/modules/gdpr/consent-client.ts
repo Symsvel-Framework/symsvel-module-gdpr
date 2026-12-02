@@ -1,3 +1,5 @@
+import { observeMaintenance } from '../../api/maintenance';
+
 export type Scope = 'app' | 'front';
 export type Choice = { revision: number; granted: boolean };
 export type Purpose = Choice & {
@@ -83,8 +85,9 @@ export class ConsentApi {
       method, headers, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store',
       redirect: 'error', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000)
     });
+    const payload: unknown = await response.json().catch(() => undefined);
+    observeMaintenance(response, payload);
     if (!response.ok) throw new ConsentHttpError(response.status);
-    const payload: unknown = await response.json();
     if (!object(payload)) throw new Error('Invalid consent response.');
     return parseState(payload.data);
   }

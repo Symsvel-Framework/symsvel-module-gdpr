@@ -151,3 +151,9 @@ The App and Front consent panel, outlet, runtime and privacy page use the reques
 ### Browser fetch compatibility
 
 The consent client calls the injected fetch function without a foreign receiver. This avoids illegal invocation of native browser fetch while preserving injected test clients, request options and fail-closed consent validation. Unit tests check receiver semantics; browser integration tests verify the complete consent flow.
+
+## Maintenance native / Native maintenance (02/12/2026)
+
+FR : les clients de consentement App et Front transmettent les métadonnées HTTP/JSON au détecteur natif `observeMaintenance` avant de rejeter les réponses en erreur. Le transport dédié (jeton de consentement, credentials omit, validation d'origine, refus des redirections, délais) reste inchangé. Aucun registre local de maintenance ni changement de consentement. Les tests vérifient un 503 avec booléen seul, les en-têtes seuls et un 503 ordinaire après blocage confirmé. Cette version nécessite les interfaces hôtes disposant du détecteur natif ; la CI assemble temporairement les révisions qualifiées du chantier, à repasser sur dev après intégration coordonnée. CT navigateur réel requis.
+
+EN: App and Front consent clients forward HTTP/JSON metadata to native `observeMaintenance` before rejecting failed responses. Dedicated consent credential, credentials omit, origin validation, redirect refusal and timeouts are unchanged. No local maintenance registry or consent change. Regression tests cover boolean-only 503, headers-only 503 and ordinary 503 after confirmed blocking. Requires hosts with the native detector; CI temporarily assembles qualified feature revisions, to return to dev after coordinated integration. Real browser CT remains required.
