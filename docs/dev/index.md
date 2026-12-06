@@ -80,7 +80,7 @@ App et Front disposent d'un point de montage exact `lib/modules/gdpr/Runtime.sve
 
 ## Préavis Mails natif (28/11/2026)
 
-GDPR dépend de Mails, déjà natif, et enregistre le template `gdpr.app.inactivity_notice` (FR/EN, HTML et texte) via le provider existant. `InactivityNoticeRenderer` choisit la langue de l'utilisateur (fallback FR), le mode effectif et la durée complète du préavis ; l'origine App doit provenir du mapping Setup, être HTTPS en production, sans query, fragment ni credentials. Le message ne contient pas de jeton ni de donnée utilisateur et invite à se reconnecter. La commande devra utiliser une confirmation de transport synchrone avant d'enregistrer sent_at ; un envoi asynchrone accepté en file ne constitue pas une preuve de remise au transport SMTP. Ce commit ne déclenche aucun envoi, ne traite aucun compte et ne modifie pas le transport Mails. Tests de rendu Twig strict et URL. Dépendance Mails stable ^1.0, Settings encore dev-dev pendant le chantier.
+GDPR dépend de Mails, déjà natif, et enregistre le template `gdpr.app.inactivity_notice` (FR/EN, HTML et texte) via le provider existant. `InactivityNoticeRenderer` choisit la langue de l'utilisateur (fallback EN explicite via le renderer natif Mails si la langue est absente ou non prise en charge), le mode effectif et la durée complète du préavis ; l'origine App doit provenir du mapping Setup, être HTTPS en production, sans query, fragment ni credentials. Le message ne contient pas de jeton ni de donnée utilisateur et invite à se reconnecter. La commande devra utiliser une confirmation de transport synchrone avant d'enregistrer sent_at ; un envoi asynchrone accepté en file ne constitue pas une preuve de remise au transport SMTP. Ce commit ne déclenche aucun envoi, ne traite aucun compte et ne modifie pas le transport Mails. Tests de rendu Twig strict et URL. Dépendance Mails stable ^1.0, Settings encore dev-dev pendant le chantier.
 
 ## Envoi du préavis (28/11/2026)
 
@@ -143,6 +143,10 @@ Le layout hôte découvre `LayoutRuntime.svelte` et lui transmet son contenu ; l
 ConsentOutlet accepte le mode profile, rend directement le snippet fourni par le runtime unique et affiche un message explicite si le contexte manque. Le profil sépare les accords valides des autres finalités ; chaque action transmet une sélection complète explicite au PUT existant, conserve les accords valides non modifiés et laisse les autres finalités désactivées. Aucun nouveau runtime, aucune identité de compte, aucun changement du refus par défaut ou de la durée globale du snapshot. Le bandeau et la page publique gardent leur présentation habituelle.
 
 L'état API expose accepted_at par finalité accordée valide (sinon null), stockée comme métadonnée facultative dans choices_json, sans migration SQL. Les anciennes lignes restent lisibles : leur seule date historique disponible est decided_at (dernière confirmation globale), pas une date initiale reconstruite. Un accord continu de même révision conserve cette date ; retrait, expiration ou changement de révision impose une nouvelle date lors d'un nouvel accord. Le champ est produit exclusivement par le serveur ; les requêtes PUT n'acceptent toujours que revision/granted. Les lecteurs antérieurs ne prennent pas en charge les nouvelles métadonnées JSON : ne pas rétrograder vers eux après une écriture. Les tests couvrent deux finalités indépendantes et la compatibilité de lecture des anciens choix.
+
+## English mail fallback (2026-12-06)
+
+Inactivity notices use the native Mails renderer with explicit English fallback for missing or unsupported locales. French and English subject, HTML and plain-text templates remain available. Unit tests cover regional locales and missing/unsupported locales.
 
 ## English interface fallback (2026-11-29)
 
