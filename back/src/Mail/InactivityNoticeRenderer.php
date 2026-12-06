@@ -33,6 +33,6 @@ final readonly class InactivityNoticeRenderer
         $locale = strtolower(substr(trim((string) $language), 0, 2));
         return $this->renderer->render('gdpr.app.inactivity_notice', $locale, [
             'warningDays' => $warningDays, 'mode' => $mode, 'loginUrl' => rtrim($appOrigin, '/').'/login',
-        ]);
+        ], fallbackLocale: 'en');
     }
 }

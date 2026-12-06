@@ -35,7 +35,21 @@ final class InactivityNoticeRendererTest extends TestCase
         self::assertStringContainsString('deleted', $en->text);
         self::assertStringContainsString('10 days', $en->html);
         self::assertStringContainsString('https://app.example.test:8443/login', $en->html);
-        self::assertSame($fr->subject, $renderer->render(null, 7, 'anonymize', 'https://app.example.test')->subject);
+        self::assertSame('Votre compte est inactif', $fr->subject);
+        self::assertSame('Your account is inactive', $en->subject);
+    }
+
+    public function testMissingOrUnsupportedLanguageFallsBackToEnglish(): void
+    {
+        $renderer = $this->renderer();
+        $expected = $renderer->render('en', 7, 'anonymize', 'https://app.example.test');
+        self::assertSame('Your account is inactive', $expected->subject);
+        foreach ([null, '', 'de-DE'] as $language) {
+            $actual = $renderer->render($language, 7, 'anonymize', 'https://app.example.test');
+            self::assertSame($expected->subject, $actual->subject);
+            self::assertSame($expected->html, $actual->html);
+            self::assertSame($expected->text, $actual->text);
+        }
     }
 
     public function testUnsafeLoginOriginIsRejected(): void
