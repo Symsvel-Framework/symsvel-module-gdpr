@@ -6,9 +6,9 @@
     "require": {
         "php": ">=8.4",
         "symfony/framework-bundle": "^8.1",
-        "symsvel-framework/module-settings": "dev-dev",
+        "symsvel-framework/module-settings": "^1.0.3",
         "doctrine/dbal": "^4.0",
-        "symsvel-framework/module-mails": "^1.0"
+        "symsvel-framework/module-mails": "^1.1"
     },
     "autoload": {
         "psr-4": {
