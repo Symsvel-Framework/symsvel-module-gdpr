@@ -23,6 +23,14 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: composer audit --locked
       - run: composer qa
+      - uses: actions/checkout@v4
+        with:
+          repository: Symsvel-Framework/symsvel-module-contents
+          ref: 3dbd753dbb4ea7e5c042976f3bdeafd71b41f798
+          path: contents-contract
+      - run: vendor/bin/phpunit -c back/phpunit.xml.dist --filter PrivacyContentDefinitionTest
+        env:
+          SYMSVEL_CONTENTS_CONTRACT_DIR: ${{ github.workspace }}/contents-contract/back/src/Declaration
   browser-client:
     runs-on: ubuntu-24.04
     strategy:
@@ -43,6 +51,8 @@ jobs:
           cache-dependency-path: assembled/package-lock.json
       - name: Assemble module client
         run: |
+          cmp app/src/lib/modules/gdpr/privacy-editorial.ts front/src/lib/modules/gdpr/privacy-editorial.ts
+          cmp app/src/lib/modules/gdpr/PrivacyPolicy.svelte front/src/lib/modules/gdpr/PrivacyPolicy.svelte
           cmp app/src/lib/modules/gdpr/consent-client.ts front/src/lib/modules/gdpr/consent-client.ts
           cmp app/src/lib/modules/gdpr/ConsentPanel.svelte front/src/lib/modules/gdpr/ConsentPanel.svelte
           cmp app/src/lib/modules/gdpr/Runtime.svelte front/src/lib/modules/gdpr/Runtime.svelte
@@ -54,6 +64,7 @@ jobs:
           cp "${{ matrix.scope }}/src/lib/modules/gdpr/"*.svelte assembled/src/lib/modules/gdpr/
           cp "${{ matrix.scope }}/src/lib/translations/"*.ts assembled/src/lib/translations/gdpr/
           cp "${{ matrix.scope }}/tests/consent-client.test.ts" "${{ matrix.scope }}/tests/ConsentPanel.svelte.spec.ts" "${{ matrix.scope }}/tests/consent-consumer.test.ts" assembled/src/lib/modules/gdpr/
+          cp "${{ matrix.scope }}/tests/privacy-editorial.test.ts" assembled/src/lib/modules/gdpr/
           cp "${{ matrix.scope }}/tests/privacy-runtime.e2e.ts" assembled/src/routes/
           mkdir -p assembled/src/lib/modules/gdpr/routes/privacy assembled/src/routes/privacy
           cp "${{ matrix.scope }}/src/routes/privacy/+page.svelte" assembled/src/lib/modules/gdpr/routes/privacy/+page.svelte
@@ -75,7 +86,7 @@ jobs:
           npm run check
           npm run lint
           npm run build
-          npm run test:unit -- --run --project server src/lib/modules/gdpr/consent-client.test.ts src/lib/modules/gdpr/consent-consumer.test.ts src/lib/modules/gdpr-fixture/tests/gdpr.test.ts
+          npm run test:unit -- --run --project server src/lib/modules/gdpr/consent-client.test.ts src/lib/modules/gdpr/privacy-editorial.test.ts src/lib/modules/gdpr/consent-consumer.test.ts src/lib/modules/gdpr-fixture/tests/gdpr.test.ts
           npx playwright install --with-deps chromium
           npm run test:unit -- --run --project client src/lib/modules/gdpr/ConsentPanel.svelte.spec.ts
       - working-directory: assembled
