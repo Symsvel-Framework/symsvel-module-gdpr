@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async({page})=>{
+  await page.route('**/apiopen/contents/**/key/gdpr.privacy_policy',route=>route.fulfill({status:404,json:{error:{code:'not_found'}}}));
+});
+
 test('installed GDPR mounts exactly once and does not create identity before a choice', async ({ page }) => {
   let reads = 0;
   let writes = 0;
@@ -140,4 +144,25 @@ test('privacy page renders the same manager inline and permits withdrawal', asyn
   expect(reads).toBe(1);
   expect(writes).toBe(1);
   expect(granted).toBe(false);
+});
+
+test('published editorial policy keeps consent and rights controls independent',async({page})=>{
+  let writes=0,reads=0;
+  await page.route('**/apiopen/project',route=>route.fulfill({json:{data:{name:'GDPR CT'}}}));
+  await page.route('**/apiopen/gdpr/app/consent/state',route=>route.fulfill({json:{data:{enabled:true,complete:false,version:null,expires_at:null,purposes:[]}}}));
+  await page.route('**/apiopen/gdpr/app/consent',route=>{writes++;return route.abort();});
+  await page.route('**/apiopen/contents/app/*/key/gdpr.privacy_policy',route=>{
+    reads++;
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().headers()['authorization']).toBeUndefined();
+    const locale=new URL(route.request().url()).pathname.split('/')[4];
+    return route.fulfill({json:{data:{id:'a'.repeat(32),kind:'legal',locale,revision:1,title:'Editorial policy CT',body:'<p>Published privacy text</p>'}}});
+  });
+  await page.goto('http://localhost:4173/privacy');
+  await expect(page.getByRole('heading',{name:'Editorial policy CT'})).toBeVisible();
+  await expect(page.getByText('Published privacy text')).toBeVisible();
+  await expect(page.getByRole('heading',{name:/Exercer vos droits|Exercise your rights/})).toBeVisible();
+  await expect(page.getByText(/Aucun traceur facultatif|No optional trackers/)).toBeVisible();
+  expect(reads).toBeGreaterThan(0);
+  expect(writes).toBe(0);
 });
