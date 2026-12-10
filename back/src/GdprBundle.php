@@ -32,6 +32,8 @@ use SymSvel\Module\Gdpr\Retention\InactivityNoticeCleanup;
 use SymSvel\Module\Gdpr\Retention\PurgePolicy;
 use SymSvel\Module\Gdpr\Settings\GdprSettingDefinitionProvider;
 use SymSvel\Module\Gdpr\Settings\GdprConfiguration;
+use SymSvel\Module\Gdpr\Editorial\PrivacyContentDefinitionProvider;
+use SymSvel\Module\Contents\Declaration\ContentDefinitionProvider;
 
 final class GdprBundle extends AbstractBundle
 {
@@ -42,6 +44,11 @@ final class GdprBundle extends AbstractBundle
 
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
+        // Compatibility with projects upgrading GDPR before Contents.
+        if (interface_exists(ContentDefinitionProvider::class)) {
+            $builder->register(PrivacyContentDefinitionProvider::class)
+                ->addTag('symsvel.contents.definition_provider');
+        }
         $builder->register(InactivityPolicy::class);
         $builder->register(InactivityCycle::class)->setAutowired(true);
         $builder->register(GdprMailTemplateProvider::class)->addTag('symsvel.mails.template_provider');
